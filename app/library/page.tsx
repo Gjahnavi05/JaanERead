@@ -1,10 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { collection, getDocs, orderBy, query } from "firebase/firestore";
 import Link from "next/link";
-import { db } from "../../lib/firebase";
-
+import { auth, db } from "../../lib/firebase";
+import {
+  collection,
+  getDocs,
+  query,
+  where,
+  doc,
+  getDoc,
+  deleteDoc,
+} from "firebase/firestore";
 interface Story {
   id: string;
   title: string;
@@ -19,75 +26,154 @@ export default function LibraryPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function loadStories() {
-      try {
-        const q = query(
-          collection(db, "stories"),
-          orderBy("createdAt", "desc")
-        );
+    async function loadBookmarks() {
+      const user = auth.currentUser;
 
-        const snapshot = await getDocs(q);
-
-        const data = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        })) as Story[];
-
-        setStories(data);
-      } catch (error) {
-        console.error(error);
+      if (!user) {
+        setLoading(false);
+        return;
       }
 
+      const bookmarkQuery = query(
+        collection(db, "bookmarks"),
+        where("userId", "==", user.uid)
+      );
+
+      const bookmarkSnap = await getDocs(bookmarkQuery);
+
+      const storyList: Story[] = [];
+
+      for (const bookmark of bookmarkSnap.docs) {
+        const storyId = bookmark.data().storyId;
+
+        const storySnap = await getDoc(
+          doc(db, "stories", storyId)
+        );
+
+        if (storySnap.exists()) {
+          storyList.push({
+            id: storySnap.id,
+            ...(storySnap.data() as Omit<Story, "id">),
+          });
+        }
+      }
+
+      setStories(storyList);
       setLoading(false);
     }
 
-    loadStories();
+    loadBookmarks();
   }, []);
+async function removeBookmark(storyId: string) {
+  const user = auth.currentUser;
 
-  if (loading) {
-    return (
-      <main className="min-h-screen bg-gray-950 text-white flex items-center justify-center">
-        Loading stories...
-      </main>
+  if (!user) return;
+
+  try {
+    const q = query(
+      collection(db, "bookmarks"),
+      where("userId", "==", user.uid),
+      where("storyId", "==", storyId)
     );
-  }
 
+    const snapshot = await getDocs(q);
+
+    for (const bookmark of snapshot.docs) {
+      await deleteDoc(doc(db, "bookmarks", bookmark.id));
+    }
+
+    setStories((prev) =>
+      prev.filter((story) => story.id !== storyId)
+    );
+
+    alert("Bookmark removed.");
+  } catch (error) {
+    console.error(error);
+    alert("Failed to remove bookmark.");
+  }
+}
   return (
     <main className="min-h-screen bg-gray-950 text-white p-8">
-      <h1 className="text-4xl font-bold mb-8">📚 Library</h1>
 
-      {stories.length === 0 ? (
-        <p>No stories found.</p>
+      <h1 className="text-4xl font-bold mb-8">
+        📚 My Library
+      </h1>
+
+      {loading ? (
+
+        <p>Loading...</p>
+
+      ) : stories.length === 0 ? (
+
+        <div className="bg-gray-900 rounded-xl p-8 text-center">
+
+          <h2 className="text-2xl font-bold">
+            No Bookmarks Yet
+          </h2>
+
+          <p className="text-gray-400 mt-3">
+            Bookmark stories to see them here.
+          </p>
+
+        </div>
+
       ) : (
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+        <div className="grid md:grid-cols-2 gap-6">
+
           {stories.map((story) => (
+
             <Link
               key={story.id}
               href={`/story/${story.id}`}
-              className="bg-gray-900 rounded-xl p-6 hover:bg-gray-800 transition"
+              className="bg-gray-900 rounded-xl p-6 hover:bg-gray-800"
             >
-              <h2 className="text-2xl font-bold mb-2">
+
+              <h2 className="text-2xl font-bold">
                 {story.title}
               </h2>
 
-              <p className="text-gray-400 mb-4">
+              <p className="text-gray-400 mt-2">
+                {story.authorName}
+              </p>
+
+              <p className="mt-4 text-gray-300">
                 {story.description}
               </p>
 
-              <div className="flex justify-between text-sm text-gray-500">
-                <span>✍️ {story.authorName}</span>
-                <span>{story.genre}</span>
-              </div>
+              <div className="mt-4 flex gap-2">
 
-              {story.premium && (
-                <div className="mt-4 text-yellow-400 font-semibold">
-                  💎 Premium
-                </div>
-              )}
+                <span className="bg-purple-700 px-3 py-1 rounded-full text-sm">
+                  {story.genre}
+                </span>
+
+                {story.premium && (
+                  <span className="bg-yellow-500 text-black px-3 py-1 rounded-full text-sm font-semibold">
+                    Premium
+                  </span>
+                )}
+
+              </div>
+              <div className="mt-5">
+  <button
+    onClick={(e) => {
+      e.preventDefault();
+      removeBookmark(story.id);
+    }}
+    className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded"
+  >
+    ❌ Remove Bookmark
+  </button>
+</div>
+
             </Link>
+
           ))}
+
         </div>
+
       )}
+
     </main>
   );
 }

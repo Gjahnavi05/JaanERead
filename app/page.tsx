@@ -1,9 +1,12 @@
 "use client";
+
 import Navbar from "../components/Navbar";
+import ContinueReading from "./components/ContinueReading";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "../lib/firebase";
+
 interface Story {
   id: string;
   title: string;
@@ -16,25 +19,25 @@ interface Story {
 export default function Home() {
   const [stories, setStories] = useState<Story[]>([]);
 
-useEffect(() => {
-  async function loadStories() {
-    const snapshot = await getDocs(collection(db, "stories"));
+  useEffect(() => {
+    async function loadStories() {
+      const snapshot = await getDocs(collection(db, "stories"));
 
-    const data = snapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    })) as Story[];
+      const data = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      })) as Story[];
 
-    setStories(data);
-  }
+      setStories(data);
+    }
 
-  loadStories();
-}, []);
+    loadStories();
+  }, []);
 
   return (
     <main className="min-h-screen bg-gray-950 text-white pb-24">
       <Navbar />
-    
+
       {/* Welcome */}
       <section className="px-6 mt-8">
         <h2 className="text-4xl font-bold">
@@ -48,55 +51,47 @@ useEffect(() => {
 
       {/* Continue Reading */}
       <section className="px-6 mt-10">
-        <h2 className="text-2xl font-bold mb-4">
-          Continue Reading
-        </h2>
-
-        <div className="bg-gray-900 rounded-xl p-5">
-          <h3 className="text-xl font-bold">
-            No books yet
-          </h3>
-
-          <p className="text-gray-400 mt-2">
-            Start reading to see your progress here.
-          </p>
-        </div>
+        <ContinueReading />
       </section>
 
-      {/* Trending */}
+      {/* Trending Stories */}
       <section className="px-6 mt-10">
         <h2 className="text-2xl font-bold mb-5">
           🔥 Trending Stories
         </h2>
 
         <div className="grid md:grid-cols-3 gap-5">
-  {stories.map((story) => (
-    <div
-      key={story.id}
-      className="bg-gray-900 rounded-xl p-5 hover:bg-gray-800 transition"
-    >
-      <div className="h-40 rounded-lg bg-purple-900 mb-4"></div>
+          {stories.map((story) => (
+            <Link
+              key={story.id}
+              href={`/story/${story.id}`}
+            >
+              <div className="bg-gray-900 rounded-xl p-5 hover:bg-gray-800 transition cursor-pointer">
 
-      <h3 className="text-xl font-bold">
-        {story.title}
-      </h3>
+                <div className="h-40 rounded-lg bg-purple-900 mb-4"></div>
 
-      <p className="text-gray-400">
-        {story.authorName}
-      </p>
+                <h3 className="text-xl font-bold">
+                  {story.title}
+                </h3>
 
-      <span className="inline-block mt-3 rounded-full bg-purple-700 px-3 py-1 text-sm">
-        {story.genre}
-      </span>
+                <p className="text-gray-400">
+                  {story.authorName}
+                </p>
 
-      {story.premium && (
-        <div className="mt-3 text-yellow-400 font-semibold">
-          💎 Premium
+                <span className="inline-block mt-3 rounded-full bg-purple-700 px-3 py-1 text-sm">
+                  {story.genre}
+                </span>
+
+                {story.premium && (
+                  <div className="mt-3 text-yellow-400 font-semibold">
+                    💎 Premium
+                  </div>
+                )}
+
+              </div>
+            </Link>
+          ))}
         </div>
-      )}
-    </div>
-  ))}
-</div>
       </section>
 
       {/* Categories */}
@@ -139,7 +134,6 @@ useEffect(() => {
         <Link href="/profile">👤 Profile</Link>
 
       </nav>
-
     </main>
   );
 }

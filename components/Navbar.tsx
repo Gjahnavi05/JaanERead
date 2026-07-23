@@ -32,6 +32,7 @@ export default function Navbar() {
 
       <div className="flex gap-6 text-gray-300">
         <Link href="/">Home</Link>
+        <Link href="/search">Search</Link>
         <Link href="/explore">Explore</Link>
 
         {user && (
