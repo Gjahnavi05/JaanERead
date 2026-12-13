@@ -16,7 +16,8 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 
-import { auth, db } from "../../../lib/firebase";
+import { db } from "../../../lib/firebase";
+import { useAuth } from "../../../context/AuthContext";
 
 
 interface Story {
@@ -41,6 +42,7 @@ export default function StoryPage() {
   const { id } = useParams();
 
 
+  const { user, loading: authLoading } = useAuth();
   const [story, setStory] = useState<Story | null>(null);
   const [chapters, setChapters] = useState<Chapter[]>([]);
 
@@ -53,7 +55,7 @@ export default function StoryPage() {
 
     async function loadStory() {
 
-      if (!id) return;
+      if (!id || authLoading) return;
 
 
       try {
@@ -125,10 +127,6 @@ export default function StoryPage() {
 
         // Check Bookmark
 
-        const user = auth.currentUser;
-
-
-
         if(user){
 
           const bookmarkQuery = query(
@@ -187,7 +185,7 @@ export default function StoryPage() {
     loadStory();
 
 
-  },[id]);
+  },[id, user, authLoading]);
 
 
 
@@ -195,11 +193,7 @@ export default function StoryPage() {
 
   async function toggleBookmark(){
 
-    const user = auth.currentUser;
-
-
-
-    if(!user){
+    if(authLoading || !user){
 
       alert("Please login first.");
 
