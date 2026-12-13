@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
-import { db, auth } from "../../../lib/firebase";
+import { db } from "../../../lib/firebase";
+import { useAuth } from "../../../context/AuthContext";
 import { useRouter } from "next/navigation";
 export default function CreateStoryPage() {
   const [title, setTitle] = useState("");
@@ -11,10 +12,10 @@ export default function CreateStoryPage() {
   const [status, setStatus] = useState("Ongoing");
   const [premium, setPremium] = useState(false);
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const handleCreateStory = async () => {
   try {
-    const user = auth.currentUser;
-
+    if (authLoading) return;
     if (!user) {
       alert("Please login first.");
       return;
@@ -88,9 +89,10 @@ export default function CreateStoryPage() {
 
         <button
   onClick={handleCreateStory}
+  disabled={authLoading}
   className="w-full bg-purple-600 py-3 rounded-lg hover:bg-purple-700"
 >
-  Create Story
+  {authLoading ? "Loading..." : "Create Story"}
 </button>
 
       </div>
