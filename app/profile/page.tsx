@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { auth, db } from "../../lib/firebase";
+import { db } from "../../lib/firebase";
+import { useAuth } from "../../context/AuthContext";
 import {
   collection,
   getDocs,
@@ -16,17 +17,17 @@ interface Story {
 }
 
 export default function ProfilePage() {
-  const [user, setUser] = useState(auth.currentUser);
+  const { user, loading: authLoading } = useAuth();
 
   const [bookmarks, setBookmarks] = useState<Story[]>([]);
   const [myStories, setMyStories] = useState<Story[]>([]);
 
   useEffect(() => {
-    if (!user) return;
+    if (authLoading || !user) return;
 
     loadBookmarks();
     loadStories();
-  }, [user]);
+  }, [user, authLoading]);
 
   async function loadBookmarks() {
     const q = query(
@@ -73,6 +74,10 @@ export default function ProfilePage() {
         title: doc.data().title,
       }))
     );
+  }
+
+  if (authLoading) {
+    return <main className="min-h-screen bg-gray-950 text-white flex items-center justify-center">Loading...</main>;
   }
 
   if (!user) {
