@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { auth, db } from "../../lib/firebase";
+import { db } from "../../lib/firebase";
+import { useAuth } from "../../context/AuthContext";
 import {
   collection,
   getDocs,
@@ -21,13 +22,12 @@ interface Story {
 }
 
 export default function WritePage() {
+  const { user, loading: authLoading } = useAuth();
   const [stories, setStories] = useState<Story[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadStories() {
-      const user = auth.currentUser;
-
       if (!user) {
         setLoading(false);
         return;
@@ -49,8 +49,11 @@ export default function WritePage() {
       setLoading(false);
     }
 
-    loadStories();
-  }, []);
+    if (authLoading) return;
+    if (!user) { setStories([]); setLoading(false); return; }
+    setLoading(true);
+    loadStories().catch((error) => { console.error(error); setLoading(false); });
+  }, [user, authLoading]);
 
   async function deleteStory(storyId: string) {
     const confirmDelete = window.confirm(
@@ -103,7 +106,7 @@ export default function WritePage() {
         </Link>
       </div>
 
-      {loading ? (
+      {authLoading || loading ? (
         <p className="text-center text-xl">Loading...</p>
       ) : stories.length === 0 ? (
         <div className="bg-gray-900 rounded-xl p-8 text-center">
