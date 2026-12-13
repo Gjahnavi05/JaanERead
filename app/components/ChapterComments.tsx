@@ -2,7 +2,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { auth, db } from "../../lib/firebase";
+import { db } from "../../lib/firebase";
+import { useAuth } from "../../context/AuthContext";
 import {
   addDoc,
   collection,
@@ -28,12 +29,13 @@ export default function ChapterComments({
   chapterId,
   storyId,
 }: Props) {
+  const { user } = useAuth();
   const [comments, setComments] = useState<Comment[]>([]);
   const [text, setText] = useState("");
 
   useEffect(() => {
-    loadComments();
-  }, []);
+    loadComments().catch((error) => console.error(error));
+  }, [chapterId]);
 
   async function loadComments() {
     const q = query(
@@ -53,8 +55,6 @@ export default function ChapterComments({
   }
 
   async function postComment() {
-    const user = auth.currentUser;
-
     if (!user) {
       alert("Please login.");
       return;
