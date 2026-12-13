@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { auth, db } from "../../lib/firebase";
+import { db } from "../../lib/firebase";
+import { useAuth } from "../../context/AuthContext";
 import {
   collection,
   getDocs,
@@ -25,17 +26,21 @@ interface Chapter {
 }
 
 export default function ContinueReading() {
+  const { user, loading: authLoading } = useAuth();
   const [story, setStory] = useState<Story | null>(null);
   const [chapter, setChapter] = useState<Chapter | null>(null);
   const [chapterId, setChapterId] = useState("");
 
   useEffect(() => {
-    loadProgress();
-  }, []);
+    if (!authLoading && user) loadProgress();
+    if (!authLoading && !user) {
+      setStory(null);
+      setChapter(null);
+      setChapterId("");
+    }
+  }, [authLoading, user]);
 
   async function loadProgress() {
-    const user = auth.currentUser;
-
     if (!user) return;
 
     const q = query(
