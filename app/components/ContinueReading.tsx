@@ -30,13 +30,11 @@ export default function ContinueReading() {
   const [story, setStory] = useState<Story | null>(null);
   const [chapter, setChapter] = useState<Chapter | null>(null);
   const [chapterId, setChapterId] = useState("");
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!authLoading && user) loadProgress();
-    if (!authLoading && !user) {
-      setStory(null);
-      setChapter(null);
-      setChapterId("");
+    if (!authLoading && user) {
+      loadProgress().catch((error) => console.error("Failed to load reading progress:", error));
     }
   }, [authLoading, user]);
 
@@ -51,7 +49,10 @@ export default function ContinueReading() {
 
     const snapshot = await getDocs(q);
 
-    if (snapshot.empty) return;
+    if (snapshot.empty) {
+      setLoadedUserId(user.uid);
+      return;
+    }
 
     const progress = snapshot.docs[0].data() as Progress;
 
@@ -78,9 +79,10 @@ export default function ContinueReading() {
     if (!chapterSnap.empty) {
       setChapter(chapterSnap.docs[0].data() as Chapter);
     }
+    setLoadedUserId(user.uid);
   }
 
-  if (!story || !chapter) return null;
+  if (authLoading || !user || loadedUserId !== user.uid || !story || !chapter) return null;
 
   return (
     <div className="bg-gray-900 rounded-xl p-6 mb-8">
