@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { auth, db } from "../../lib/firebase";
+import { db } from "../../lib/firebase";
+import { useAuth } from "../../context/AuthContext";
 import {
   addDoc,
   collection,
@@ -22,6 +23,7 @@ export default function ChapterLikeButton({
   chapterId,
   storyId,
 }: Props) {
+  const { user, loading: authLoading } = useAuth();
   const [liked, setLiked] = useState(false);
   const [likeId, setLikeId] = useState("");
   const [count, setCount] = useState(0);
@@ -29,8 +31,8 @@ export default function ChapterLikeButton({
   console.log("ChapterLikeButton Loaded");
 
   useEffect(() => {
-    loadLikes();
-  }, [chapterId]);
+    if (!authLoading) loadLikes();
+  }, [chapterId, user, authLoading]);
 
   async function loadLikes() {
     try {
@@ -42,8 +44,6 @@ export default function ChapterLikeButton({
       const snapshot = await getDocs(q);
 
       setCount(snapshot.size);
-
-      const user = auth.currentUser;
 
       if (!user) {
         setLiked(false);
@@ -68,8 +68,6 @@ export default function ChapterLikeButton({
 
   async function toggleLike() {
     console.log("❤️ Like button clicked");
-
-    const user = auth.currentUser;
 
     console.log("Current User:", user);
 
@@ -108,6 +106,7 @@ export default function ChapterLikeButton({
   return (
     <button
       onClick={toggleLike}
+      disabled={authLoading}
       className={`px-5 py-3 rounded-lg transition ${
         liked
           ? "bg-pink-600 hover:bg-pink-700"
