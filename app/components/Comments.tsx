@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { auth, db } from "../../lib/firebase";import {
+import { db } from "../../lib/firebase";
+import { useAuth } from "../../context/AuthContext";
+import {
   addDoc,
   collection,
   getDocs,
@@ -17,6 +19,7 @@ interface Comment {
 }
 
 export default function Comments({ storyId }: { storyId: string }) {
+  const { user } = useAuth();
   const [comments, setComments] = useState<Comment[]>([]);
   const [text, setText] = useState("");
 
@@ -37,12 +40,10 @@ export default function Comments({ storyId }: { storyId: string }) {
   }
 
   useEffect(() => {
-    loadComments();
-  }, []);
+    loadComments().catch((error) => console.error(error));
+  }, [storyId]);
 
   async function addComment() {
-    const user = auth.currentUser;
-
     if (!user) {
       alert("Login first.");
       return;
