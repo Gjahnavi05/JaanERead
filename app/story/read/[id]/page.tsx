@@ -18,7 +18,8 @@ import {
   increment,
 } from "firebase/firestore";
 
-import { auth, db } from "../../../../lib/firebase";
+import { db } from "../../../../lib/firebase";
+import { useAuth } from "../../../../context/AuthContext";
 import ChapterComments from "../../../components/ChapterComments";
 
 interface Chapter {
@@ -32,6 +33,7 @@ interface Chapter {
 export default function ReadChapterPage() {
   const params = useParams();
   const id = params.id as string;
+  const { user, loading: authLoading } = useAuth();
   const [fontSize, setFontSize] = useState(20);
   const [chapter, setChapter] = useState<Chapter | null>(null);
   const [allChapters, setAllChapters] = useState<Chapter[]>([]);
@@ -91,22 +93,6 @@ snapshot.docs.forEach((doc) => {
 
         setCurrentIndex(index);
 
-        // Save reading progress
-        const user = auth.currentUser;
-
-        if (user) {
-          await setDoc(
-            doc(db, "readingProgress", user.uid),
-            {
-              userId: user.uid,
-              storyId: currentChapter.storyId,
-              chapterId: currentChapter.id,
-              lastReadAt: serverTimestamp(),
-            },
-            { merge: true }
-          );
-        }
-
       } catch (error) {
         console.error(error);
       }
@@ -115,6 +101,21 @@ snapshot.docs.forEach((doc) => {
 
     loadChapter();
   }, [id]);
+
+  useEffect(() => {
+    if (authLoading || !user || !chapter) return;
+
+    setDoc(
+      doc(db, "readingProgress", user.uid),
+      {
+        userId: user.uid,
+        storyId: chapter.storyId,
+        chapterId: chapter.id,
+        lastReadAt: serverTimestamp(),
+      },
+      { merge: true }
+    ).catch((error) => console.error("Failed to save reading progress:", error));
+  }, [authLoading, user, chapter]);
     function increaseFont() {
   const newSize = Math.min(fontSize + 2, 40);
 
