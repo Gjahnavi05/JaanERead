@@ -3,18 +3,19 @@
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
-import { db, auth } from "../../../../../lib/firebase";
+import { db } from "../../../../../lib/firebase";
+import { useAuth } from "../../../../../context/AuthContext";
 
 export default function CreateChapterPage() {
   const { id } = useParams();
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
 
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
 
   const handlePublish = async () => {
-    const user = auth.currentUser;
-
+    if (authLoading) return;
     if (!user) {
       alert("Please login first.");
       return;
@@ -62,9 +63,10 @@ export default function CreateChapterPage() {
 
         <button
           onClick={handlePublish}
+          disabled={authLoading}
           className="w-full rounded-lg bg-purple-600 py-3 hover:bg-purple-700"
         >
-          Publish Chapter
+          {authLoading ? "Loading..." : "Publish Chapter"}
         </button>
 
       </div>
