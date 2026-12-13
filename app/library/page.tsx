@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { auth, db } from "../../lib/firebase";
+import { db } from "../../lib/firebase";
+import { useAuth } from "../../context/AuthContext";
 import {
   collection,
   getDocs,
@@ -22,13 +23,12 @@ interface Story {
 }
 
 export default function LibraryPage() {
+  const { user, loading: authLoading } = useAuth();
   const [stories, setStories] = useState<Story[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadBookmarks() {
-      const user = auth.currentUser;
-
       if (!user) {
         setLoading(false);
         return;
@@ -62,11 +62,12 @@ export default function LibraryPage() {
       setLoading(false);
     }
 
-    loadBookmarks();
-  }, []);
+    if (authLoading) return;
+    if (!user) { setStories([]); setLoading(false); return; }
+    setLoading(true);
+    loadBookmarks().catch((error) => { console.error(error); setLoading(false); });
+  }, [user, authLoading]);
 async function removeBookmark(storyId: string) {
-  const user = auth.currentUser;
-
   if (!user) return;
 
   try {
@@ -99,7 +100,7 @@ async function removeBookmark(storyId: string) {
         📚 My Library
       </h1>
 
-      {loading ? (
+      {authLoading || loading ? (
 
         <p>Loading...</p>
 
